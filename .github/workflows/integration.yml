@@ -76,13 +76,20 @@ jobs:
                   assert items, f"{path}: no rows (the sample data should be there)"
           EOF
 
+      # APEX answers the first request with a redirect that sets the session cookie; without a
+      # cookie jar curl never sends it back and loops until "too many redirects" (exit code 47).
       - name: The APEX application opens (login page)
         run: |
-          code=$(curl -s -o page.html -w '%{http_code}' -L "http://localhost:8181/ords/r/otp/observatorio")
+          code=$(curl -s -c cookies.txt -b cookies.txt -L --max-redirs 10 -o page.html \
+                      -w '%{http_code}' "http://localhost:8181/ords/r/otp/observatorio") || true
           echo "HTTP $code"
-          test "$code" = "200"
-          grep -q 'Observat' page.html
-          grep -qi 'P9999_USERNAME\|login' page.html
+          if [ "$code" != "200" ] || ! grep -q 'P9999_USERNAME' page.html || ! grep -q 'Observat' page.html; then
+            echo "::error::the login page did not open as expected"
+            curl -s -I "http://localhost:8181/ords/r/otp/observatorio" || true
+            head -c 2000 page.html || true
+            exit 1
+          fi
+          echo "login page of the application is up"
 
       - name: Refresh the star schema through the API
         run: python apex.py refresh

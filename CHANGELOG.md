@@ -5,6 +5,10 @@ All notable changes to this project. The format follows
 
 ## [Unreleased]
 
+### Fixed (CI)
+- Integration: the login page check keeps APEX's session cookie (`curl -c/-b`). Without it, the
+  redirect that sets the cookie repeated until curl gave up with "too many redirects".
+
 ## [1.0.0] - 2026-12-15
 
 First release: the web application of the observatory (APEX 24.2 + ORDS 26.3.1 + REST API), installed
