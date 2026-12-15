@@ -5,6 +5,18 @@ All notable changes to this project. The format follows
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-15
+
+First release: the web application of the observatory (APEX 24.2 + ORDS 26.3.1 + REST API), installed
+with `python apex.py up` and `python apex.py install`.
+
+### Added (CI)
+- **Integration** workflow: the whole stack end to end on a clean machine (the observatory's database
+  with its sample data, APEX, ORDS and this application), checking that every REST endpoint answers,
+  that months and airlines come with rows, that the application's login page opens and that the star
+  schema refresh works through the API. 30-50 minutes, so it runs every Monday, on release tags and by
+  hand; the Oracle downloads are cached between runs.
+
 ### Repository
 - Contributing guide, security policy, code of conduct, issue and pull request templates.
 - Dependabot keeps GitHub Actions up to date with one grouped pull request a month, merged

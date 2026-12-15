@@ -1,6 +1,7 @@
 # Aviation OTP Observatory: APEX web app
 
 [![CI](https://github.com/Jano-Projects/aviation-otp-apex/actions/workflows/ci.yml/badge.svg)](https://github.com/Jano-Projects/aviation-otp-apex/actions/workflows/ci.yml)
+[![Integration](https://github.com/Jano-Projects/aviation-otp-apex/actions/workflows/integration.yml/badge.svg)](https://github.com/Jano-Projects/aviation-otp-apex/actions/workflows/integration.yml)
 ![Oracle APEX 24.2](https://img.shields.io/badge/Oracle%20APEX-24.2-F80000)
 ![ORDS 26.3.1](https://img.shields.io/badge/ORDS-26.3.1-F80000)
 ![Oracle AI Database 26ai Free](https://img.shields.io/badge/Oracle%20AI%20Database-26ai%20Free-F80000)

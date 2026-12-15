@@ -1,7 +1,8 @@
 name: CI
 
 # The full stack (Oracle + APEX + ORDS) needs the observatory's database and a 20-30 minute
-# APEX install, so CI checks what can be checked fast and reliably on every push.
+# APEX install, so CI checks what can be checked fast and reliably on every push. The full stack
+# runs in integration.yml (weekly, on release tags and by hand).
 
 on:
   push:

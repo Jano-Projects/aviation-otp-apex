@@ -1,0 +1,94 @@
+name: Integration
+
+# The whole stack, end to end, the way a user runs it: the observatory's database with sample
+# data, Oracle APEX 24.2, ORDS and this application. It takes 30-50 minutes (most of it is
+# Oracle's own APEX installer), so it runs every Monday, on release tags and by hand
+# (Actions > Integration > Run workflow), not on every push.
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "37 7 * * 1"
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  stack:
+    name: Oracle + APEX + ORDS + application
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/checkout@v7
+        with:
+          repository: Jano-Projects/aviation-otp-observatory
+          path: observatory
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Observatory database with sample data
+        working-directory: observatory
+        run: |
+          pip install -r requirements.txt
+          python tasks.py up
+          python tasks.py install
+          python tasks.py load --file tests/fixtures/VRA_20267_sample.csv
+          python tasks.py load-ref --anac-file tests/fixtures/anac_stats_sample.csv --airports-file tests/fixtures/ourairports_sample.csv
+          python tasks.py status
+
+      # APEX (about 200 MB) and ORDS (about 100 MB) come from download.oracle.com; the zips are
+      # kept between runs. apex.py checks the APEX checksum before using it.
+      - name: Oracle downloads (cache)
+        uses: actions/cache@v6
+        with:
+          path: |
+            .cache/apex_24.2_en.zip
+            .cache/ords-*.zip
+          key: oracle-zips-${{ hashFiles('apex.py') }}
+          restore-keys: oracle-zips-
+
+      - name: Install APEX and ORDS, start ORDS
+        run: |
+          cp .env.example .env
+          python apex.py up --timeout 1800
+
+      - name: Install the application (schema, views, API, REST, workspace, APEX app)
+        run: python apex.py install
+
+      - name: REST API answers with the sample data
+        run: |
+          python apex.py check
+          python - <<'EOF'
+          import json, urllib.request
+          base = "http://localhost:8181/ords/otp/api/v1"
+          for path in ("months", "airlines?line_type=N", "airports", "hours", "weekdays", "runs"):
+              with urllib.request.urlopen(f"{base}/{path}", timeout=60) as r:
+                  assert r.status == 200, (path, r.status)
+                  items = json.load(r).get("items", [])
+              print(f"{path:<22} {len(items):>4} rows")
+              if path.startswith(("months", "airlines")):
+                  assert items, f"{path}: no rows (the sample data should be there)"
+          EOF
+
+      - name: The APEX application opens (login page)
+        run: |
+          code=$(curl -s -o page.html -w '%{http_code}' -L "http://localhost:8181/ords/r/otp/observatorio")
+          echo "HTTP $code"
+          test "$code" = "200"
+          grep -q 'Observat' page.html
+          grep -qi 'P9999_USERNAME\|login' page.html
+
+      - name: Refresh the star schema through the API
+        run: python apex.py refresh
+
+      - name: Logs (on failure)
+        if: failure()
+        run: |
+          docker logs otp-ords --tail 200 || true
+          (cd observatory && docker compose logs oracle --tail 200) || true
